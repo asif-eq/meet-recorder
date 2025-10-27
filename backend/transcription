@@ -1,0 +1,61 @@
+import os, time, requests
+from openai import OpenAI
+import assemblyai as aai
+
+aai.settings.api_key = os.getenv("ASSEMBLY_API_KEY")
+openai_client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+
+def process_recording(path, event_id):
+    print(f"[{event_id}] Starting transcription for {path}")
+    upload_url = _upload_to_assembly(path)
+    tid = _request_transcription(upload_url)
+    text = _wait_for_transcription(tid)
+    summary = _summarize(text)
+    _save_results(event_id, text, summary)
+
+def _upload_to_assembly(filepath):
+    headers = {"authorization": aai.settings.api_key}
+    with open(filepath, 'rb') as f:
+        res = requests.post("https://api.assemblyai.com/v2/upload", headers=headers, data=f)
+    return res.json()['upload_url']
+
+def _request_transcription(upload_url):
+    headers = {"authorization": aai.settings.api_key}
+    data = {"audio_url": upload_url, "speaker_labels": True}
+    res = requests.post("https://api.assemblyai.com/v2/transcript", json=data, headers=headers)
+    return res.json()['id']
+
+def _wait_for_transcription(tid):
+    headers = {"authorization": aai.settings.api_key}
+    while True:
+        res = requests.get(f"https://api.assemblyai.com/v2/transcript/{tid}", headers=headers).json()
+        if res['status'] == 'completed':
+            return res['text']
+        elif res['status'] == 'error':
+            print(res)
+            return ''
+        time.sleep(10)
+
+def _summarize(text):
+    prompt = f"""Summarize this meeting transcript into:
+1. Three-bullet summary.
+2. Key decisions.
+3. Action items with responsible persons if known.
+Transcript:
+{text[:12000]}"""
+    resp = openai_client.chat.completions.create(
+        model="gpt-4o-mini",
+        messages=[{"role":"user","content":prompt}],
+        max_tokens=600
+    )
+    return resp.choices[0].message.content
+
+def _save_results(event_id, text, summary):
+    outdir = "summaries"
+    os.makedirs(outdir, exist_ok=True)
+    with open(os.path.join(outdir, f"{event_id}.txt"), "w") as f:
+        f.write("=== Transcript ===\n")
+        f.write(text)
+        f.write("\n\n=== Summary ===\n")
+        f.write(summary)
+    print(f"[{event_id}] Saved summary.")

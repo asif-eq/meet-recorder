@@ -1,0 +1,14 @@
+{
+  "name": "meet-recorder",
+  "version": "0.2.0",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "dependencies": {
+    "dotenv": "^17.2.3",
+    "electron": "^38.4.0",
+    "form-data": "^4.0.0",
+    "googleapis": "^121.0.0"
+  }
+}

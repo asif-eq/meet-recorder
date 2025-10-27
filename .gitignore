@@ -1,0 +1,33 @@
+# environment variables
+
+recorder-app/.env
+.env
+
+
+
+# Python
+
+__pycache__/
+*.py[cod]
+*.egg-info/
+venv/
+.env
+
+
+
+# Node.js
+
+recorder-app/node_modules/
+recorder-app/dist/
+recorder-app/out/
+recorder-app/build/
+recorder-app/npm-debug.log*
+recorder-app/yarn-debug.log*
+recorder-app/yarn-error.log*
+
+
+
+# macOS junk
+
+.DS_Store
+
